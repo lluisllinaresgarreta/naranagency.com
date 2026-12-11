@@ -336,3 +336,7 @@ main .cl7{padding-top:clamp(60px,6vw,96px) !important;}
 .ck{justify-content:center;align-items:center;text-align:center;}
 .ck-name{text-shadow:0 2px 18px rgba(0,0,0,.45);}
 .ck--img::after{background:linear-gradient(180deg,rgba(11,13,12,.2),rgba(11,13,12,.32) 50%,rgba(11,13,12,.2));}
+
+/* Servicios: sin animación del texto al abrir y cerrar cada panel */
+.xp-v,.xp-b{transition:none !important;}
+.xp-b,.xp.on .xp-b{transform:none !important;}
