@@ -346,3 +346,8 @@ main .cl7{padding-top:clamp(60px,6vw,96px) !important;}
 /* Logo: solo la palabra NARAN, en blanco o negro según el fondo (nunca en verde) */
 .nv7-logo span,.nv7-logo{color:inherit !important;}
 .fz-logo,.fz-logo span{color:#fff !important;}
+
+/* Menú: servicios directos (sin desplegable); en pantallas medianas pasa al menú hamburguesa */
+@media (max-width:1180px){.nv8-links{display:none;}.nv8 .nv-burger{display:inline-flex !important;}.nv8 .nv7-bar{grid-template-columns:auto 1fr auto !important;}}
+.nv8-links{gap:2px;}
+.nv8-links > a{padding:8px 12px;white-space:nowrap;}
