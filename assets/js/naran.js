@@ -8,7 +8,8 @@
   var root = document.documentElement;
   root.classList.add('js');
   if('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  if(!location.hash) window.scrollTo(0, 0);
+  if(!location.hash){ window.scrollTo(0, 0); document.addEventListener('DOMContentLoaded', function(){ window.scrollTo(0, 0); }); window.addEventListener('load', function(){ window.scrollTo(0, 0); setTimeout(function(){ window.scrollTo(0, 0); }, 60); }); }
+  window.addEventListener('pageshow', function(e){ if(e.persisted && !location.hash) window.scrollTo(0, 0); });
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(reduced) root.classList.add('reduced');
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -30,22 +31,14 @@
   gsap.config({nullTargetWarn:false});
   gsap.defaults({ease:'expo.out', duration:1.1});
 
-  /* ---------- Smooth scroll (Lenis on desktop, native on touch) ---------- */
+  /* ---------- Scroll (native, smooth anchors) ---------- */
   var lenis = null;
   NARAN.lenis = null;
-  if(window.Lenis && !reduced && finePointer){
-    lenis = new window.Lenis({lerp:.09, smoothWheel:true, wheelMultiplier:1, anchors:false});
-    NARAN.lenis = lenis;
-    lenis.on('scroll', ST.update);
-    gsap.ticker.add(function(time){ lenis.raf(time * 1000); });
-    gsap.ticker.lagSmoothing(0);
-  }
-  NARAN.scrollTo = function(target, immediate){
+  NARAN.scrollTo = function(target){
     var el = typeof target === 'string' ? document.querySelector(target) : target;
     if(!el) return;
-    if(lenis){ lenis.scrollTo(el, {offset:-20, duration:immediate ? 0 : 1.3, immediate:!!immediate}); return; }
     var y = el.getBoundingClientRect().top + window.pageYOffset - 20;
-    window.scrollTo({top:y, behavior: (reduced || immediate) ? 'auto' : 'smooth'});
+    window.scrollTo({top:y, behavior: reduced ? 'auto' : 'smooth'});
   };
   document.addEventListener('click', function(e){
     var a = e.target.closest('a[href^="#"]');
@@ -59,21 +52,43 @@
     NARAN.scrollTo(t);
   });
 
+  /* ---------- "Habla con nosotros" drawer ---------- */
+  var dw = document.getElementById('hablemos');
+  function openDw(){ if(!dw) return false; dw.classList.add('is-open'); dw.setAttribute('aria-hidden','false'); root.classList.add('dw-open'); closeMenu(); setTimeout(function(){ var f = dw.querySelector('input'); if(f) f.focus({preventScroll:true}); }, 450); return true; }
+  function closeDw(){ if(!dw) return; dw.classList.remove('is-open'); dw.setAttribute('aria-hidden','true'); root.classList.remove('dw-open'); }
+  NARAN.openTalk = openDw;
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('[data-talk], a[href="#contacto"], a[href="#hablemos"]');
+    if(a && !a.hasAttribute('data-wa') && !a.closest('.cz') && dw){ e.preventDefault(); e.stopPropagation(); openDw(); return; }
+    if(e.target.closest('[data-dw-close]')){ e.preventDefault(); closeDw(); }
+  }, true);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeDw(); });
+  if(dw){
+    var df = dw.querySelector('form');
+    df.addEventListener('submit', function(e){
+      e.preventDefault();
+      var d = new FormData(df), ints = d.getAll('interes').join(', ') || 'Sin especificar';
+      var body = 'Nombre: ' + (d.get('nombre')||'') + ' ' + (d.get('apellidos')||'') + '\nEmail: ' + (d.get('email')||'') + '\nMóvil: ' + (d.get('telefono')||'') + '\nEmpresa: ' + (d.get('negocio')||'') + '\nTipo de petición: ' + (d.get('tipo')||'') + '\nIntereses: ' + ints + '\n\nMensaje:\n' + (d.get('mensaje')||'');
+      window.location.href = 'mailto:' + df.getAttribute('data-mailto') + '?subject=' + encodeURIComponent('Habla con nosotros, ' + (d.get('nombre')||'')) + '&body=' + encodeURIComponent(body);
+    });
+  }
+
   /* ---------- Header ---------- */
   var nv = document.querySelector('.nv');
   var darkZones = [];
-  function collectZones(){ darkZones = [].slice.call(document.querySelectorAll('[data-nav="dark"]')); }
-  var lastY = 0, headerTick = false;
+  function collectZones(){ darkZones = [].slice.call(document.querySelectorAll('[data-nav="light"]')); }
+  var lastY = 0;
   function onScrollHeader(){
     var y = window.scrollY || window.pageYOffset;
     if(nv){
       var probe = 48;
-      var onDark = false;
+      var onDark = true; /* body is dark; light panels flip the header */
       for(var i=0;i<darkZones.length;i++){
         var r = darkZones[i].getBoundingClientRect();
-        if(r.top <= probe && r.bottom >= probe){ onDark = true; break; }
+        if(r.top <= probe && r.bottom >= probe){ onDark = false; break; }
       }
       nv.classList.toggle('on-dark', onDark);
+      nv.classList.toggle('is-scrolled', y > 30);
       if(!root.classList.contains('menu-open')){
         if(y > 480 && y > lastY + 4) nv.classList.add('is-hidden');
         else if(y < lastY - 4 || y < 480) nv.classList.remove('is-hidden');
@@ -81,11 +96,7 @@
     }
     lastY = y;
   }
-  window.addEventListener('scroll', function(){
-    if(headerTick) return;
-    headerTick = true;
-    requestAnimationFrame(function(){ headerTick = false; onScrollHeader(); });
-  }, {passive:true});
+  window.addEventListener('scroll', onScrollHeader, {passive:true});
 
   /* dropdown (keyboard + touch) */
   document.querySelectorAll('.nv-dd > button').forEach(function(b){
@@ -113,7 +124,7 @@
   /* ---------- Cursor ---------- */
   var cursor, cursorDot, cursorLabel;
   function initCursor(){
-    if(!finePointer || reduced) return;
+    return; /* disabled in v4 */
     cursor = document.createElement('div'); cursor.className = 'cursor is-hidden';
     cursor.innerHTML = '<div class="cursor-dot"></div>';
     cursorLabel = document.createElement('div'); cursorLabel.className = 'cursor-label';
@@ -135,7 +146,7 @@
 
   /* ---------- Magnetic ---------- */
   function initMagnetic(){
-    if(!finePointer || reduced) return;
+    return; /* disabled in v4 */
     document.querySelectorAll('[data-magnetic]').forEach(function(el){
       var s = parseFloat(el.getAttribute('data-magnetic')) || .35;
       var xTo = gsap.quickTo(el, 'x', {duration:.8, ease:'elastic.out(1,.45)'});
@@ -153,7 +164,7 @@
   NARAN.splitReveal = function(el, opts){
     opts = opts || {};
     if(reduced){ gsap.set(el,{opacity:1}); return null; }
-    var tweenVars = {yPercent:118, rotate:opts.rotate === false ? 0 : 2.5, duration:opts.duration || 1.25, ease:'expo.out', stagger:opts.stagger || .085, delay:opts.delay || 0};
+    var tweenVars = {yPercent:105, rotate:0, duration:opts.duration || 1.1, ease:'expo.out', stagger:opts.stagger || .085, delay:opts.delay || 0};
     return window.SplitText.create(el, {
       type: opts.type || 'lines', mask: opts.type === 'chars' ? 'chars' : 'lines', autoSplit: true, linesClass: 'split-line',
       onSplit: function(self){
@@ -225,7 +236,7 @@
       var x = 0, half = 0, visible = true;
       new IntersectionObserver(function(en){ visible = en[0].isIntersecting; }).observe(mq);
       function measure(){ half = track.scrollWidth / 2; }
-      measure(); window.addEventListener('resize', function(){ requestAnimationFrame(measure); }, {passive:true});
+      measure(); window.addEventListener('resize', measure);
       if(reduced) return;
       gsap.ticker.add(function(time, dt){
         if(!visible) return;
@@ -299,18 +310,6 @@
     }, {rootMargin:'250px 0px', threshold:.01});
     vids.forEach(function(v){ io.observe(v); });
   }
-  function initOffscreenPause(){
-    var vids = document.querySelectorAll('video[autoplay]');
-    if(!vids.length) return;
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(e){
-        var v = e.target;
-        if(e.isIntersecting){ var p = v.play(); if(p && p.catch) p.catch(function(){}); }
-        else v.pause();
-      });
-    }, {threshold:0});
-    vids.forEach(function(v){ io.observe(v); });
-  }
 
   /* ---------- Scroll progress ---------- */
   function initProgress(){
@@ -339,11 +338,62 @@
     });
   }
 
+  /* ---------- Barcelona clock (any .bcn-time) ---------- */
+  function initClock(){
+    var els = document.querySelectorAll('.bcn-time, #bcnTime');
+    if(!els.length) return;
+    var fmt = new Intl.DateTimeFormat('es-ES', {hour:'2-digit', minute:'2-digit', timeZone:'Europe/Madrid'});
+    var tick = function(){ var t = fmt.format(new Date()); els.forEach(function(e){ e.textContent = t; }); };
+    tick(); setInterval(tick, 15000);
+  }
+
+  /* ---------- Clients carousel (native scroll + arrows + drag) ---------- */
+  function initCarousels(){
+    document.querySelectorAll('.cl7').forEach(function(sec){
+      var tr = sec.querySelector('.cl7-track'), bar = sec.querySelector('.cl7-prog i');
+      if(!tr) return;
+      function step(){ var c = tr.querySelector('.ck'); return c ? c.getBoundingClientRect().width + 16 : 300; }
+      sec.querySelectorAll('.cl7-btn').forEach(function(b){
+        b.addEventListener('click', function(){ tr.scrollBy({left: step() * parseInt(b.getAttribute('data-dir'), 10), behavior: reduced ? 'auto' : 'smooth'}); });
+      });
+      function upd(){ var m = tr.scrollWidth - tr.clientWidth; if(bar) bar.style.transform = 'scaleX(' + (m > 0 ? Math.max(.08, tr.scrollLeft / m) : 1) + ')'; }
+      tr.addEventListener('scroll', upd, {passive:true}); upd(); window.addEventListener('resize', upd);
+      if(finePointer){
+        var down = false, sx = 0, sl = 0, moved = false;
+        tr.addEventListener('pointerdown', function(e){ if(e.pointerType !== 'mouse') return; down = true; moved = false; sx = e.clientX; sl = tr.scrollLeft; tr.classList.add('is-drag'); });
+        window.addEventListener('pointermove', function(e){ if(!down) return; var dx = e.clientX - sx; if(Math.abs(dx) > 3) moved = true; tr.scrollLeft = sl - dx; });
+        window.addEventListener('pointerup', function(){ if(!down) return; down = false; tr.classList.remove('is-drag'); });
+        tr.addEventListener('click', function(e){ if(moved){ e.preventDefault(); e.stopPropagation(); } }, true);
+      }
+    });
+  }
+
+  /* ---------- Newsletter (mailto until a provider is connected) ---------- */
+  function initNewsletter(){
+    document.querySelectorAll('form[data-newsletter]').forEach(function(f){
+      f.addEventListener('submit', function(e){
+        e.preventDefault();
+        var em = (new FormData(f)).get('email') || '';
+        window.location.href = 'mailto:' + f.getAttribute('data-newsletter') + '?subject=' + encodeURIComponent('Alta en la newsletter de NARAN') + '&body=' + encodeURIComponent('Quiero recibir la newsletter en: ' + em);
+        var n = f.querySelector('.nl-note'); if(n){ n.textContent = 'Gracias. Te confirmaremos el alta por email.'; n.classList.add('nl-ok'); }
+      });
+    });
+  }
+
+  /* ---------- Expanding service panels ---------- */
+  function initXp(){
+    var row = document.querySelector('.xp-row'); if(!row) return;
+    var items = [].slice.call(row.querySelectorAll('.xp'));
+    function act(x){ items.forEach(function(i){ i.classList.toggle('on', i === x); var v = i.querySelector('video'); if(!v) return; if(i === x){ if(!v.src) v.src = v.getAttribute('data-lazy'); var p = v.play(); if(p && p.catch) p.catch(function(){}); } }); }
+    items.forEach(function(x){ x.addEventListener('mouseenter', function(){ act(x); }); x.addEventListener('focus', function(){ act(x); });
+      x.addEventListener('click', function(e){ if(!x.classList.contains('on')){ e.preventDefault(); act(x); } }); });
+  }
+
   function initYear(){ document.querySelectorAll('[data-year]').forEach(function(y){ y.textContent = new Date().getFullYear(); }); }
 
   /* ---------- Boot ---------- */
   function intro(){
-    if(location.hash){ var t = document.querySelector(location.hash); if(t) setTimeout(function(){ NARAN.scrollTo(t, true); }, 60); }
+    if(location.hash){ var t = document.querySelector(location.hash); if(t) setTimeout(function(){ window.scrollTo(0, t.getBoundingClientRect().top + window.pageYOffset - 20); }, 60); }
   }
 
   /* ---------- WhatsApp links ---------- */
@@ -355,8 +405,13 @@
       if(num){ a.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg); a.target = '_blank'; a.rel = 'noopener'; }
       else { a.href = '#contacto'; }
     });
-    var fab = document.querySelector('.wa-fab');
-    if(fab){ ST.create({start: 600, end: 'max', onToggle: function(self){ fab.classList.toggle('is-on', self.isActive); }}); }
+    var fab = document.querySelector('.fpill');
+    if(fab){
+      var past = false, atContact = false, upd = function(){ fab.classList.toggle('is-on', past && !atContact); };
+      ST.create({start: 320, end: 'max', onToggle: function(self){ past = self.isActive; upd(); }});
+      var ct = document.getElementById('contacto');
+      if(ct) ST.create({trigger: ct, start: 'top 75%', end: 'max', onToggle: function(self){ atContact = self.isActive; upd(); }});
+    }
   }
 
   function boot(){
@@ -375,9 +430,12 @@
     initFooter();
     initForms();
     initYear();
+    initClock();
+    initCarousels();
+    initNewsletter();
+    initXp();
     initWhatsApp();
     initLazyVideos();
-    initOffscreenPause();
     intro();
     isReady = true;
     queue.forEach(function(fn){ try{ fn(NARAN); }catch(e){ console.error(e); } });
@@ -390,4 +448,19 @@
   var timeout = new Promise(function(res){ setTimeout(res, 1500); });
   function start(){ Promise.race([fontsReady, timeout]).then(boot); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* Menú Servicios: se queda abierto mientras el cursor está encima y tarda un poco en cerrarse */
+(function(){
+  function init(){
+    document.querySelectorAll('.nv8-dd').forEach(function(dd){
+      var t;
+      dd.addEventListener('mouseenter', function(){ clearTimeout(t); dd.classList.add('open'); });
+      dd.addEventListener('mouseleave', function(){ clearTimeout(t); t = setTimeout(function(){ dd.classList.remove('open'); }, 350); });
+      var b = dd.querySelector('button');
+      if(b) b.addEventListener('click', function(e){ e.preventDefault(); dd.classList.toggle('open'); });
+    });
+    document.addEventListener('click', function(e){ document.querySelectorAll('.nv8-dd.open').forEach(function(dd){ if(!dd.contains(e.target)) dd.classList.remove('open'); }); });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
