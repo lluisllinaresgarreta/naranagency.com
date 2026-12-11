@@ -340,3 +340,5 @@ main .cl7{padding-top:clamp(60px,6vw,96px) !important;}
 /* Servicios: sin animación del texto al abrir y cerrar cada panel */
 .xp-v,.xp-b{transition:none !important;}
 .xp-b,.xp.on .xp-b{transform:none !important;}
+/* Servicios: ancho fijo del texto para que no se recoloque (efecto "cae del cielo") mientras el panel se abre */
+@media (min-width:901px){ .xp-b{right:auto;width:clamp(300px,30vw,470px);} }
