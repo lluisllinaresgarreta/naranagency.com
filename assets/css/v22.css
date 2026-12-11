@@ -342,3 +342,7 @@ main .cl7{padding-top:clamp(60px,6vw,96px) !important;}
 .xp-b,.xp.on .xp-b{transform:none !important;}
 /* Servicios: ancho fijo del texto para que no se recoloque (efecto "cae del cielo") mientras el panel se abre */
 @media (min-width:901px){ .xp-b{right:auto;width:clamp(300px,30vw,470px);} }
+
+/* Logo: solo la palabra NARAN, en blanco o negro según el fondo (nunca en verde) */
+.nv7-logo span,.nv7-logo{color:inherit !important;}
+.fz-logo,.fz-logo span{color:#fff !important;}
