@@ -351,3 +351,6 @@ main .cl7{padding-top:clamp(60px,6vw,96px) !important;}
 @media (max-width:1180px){.nv8-links{display:none;}.nv8 .nv-burger{display:inline-flex !important;}.nv8 .nv7-bar{grid-template-columns:auto 1fr auto !important;}}
 .nv8-links{gap:2px;}
 .nv8-links > a{padding:8px 12px;white-space:nowrap;}
+
+/* Menú abierto: la barra (logo, botón Menú, cerrar) siempre en blanco sobre el fondo oscuro */
+.menu-open .nv7 .nv7-bar,.menu-open .nv7 .nv-burger,.menu-open .nv7 .nv7-logo{color:#fff !important;}
