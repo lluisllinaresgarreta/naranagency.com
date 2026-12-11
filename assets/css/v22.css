@@ -331,3 +331,8 @@ main .cl7{padding-top:clamp(60px,6vw,96px) !important;}
   .hero .hero-copy{padding-top:0 !important;}
 }
 @media (max-width:900px){ .hero--paid .hero-stage{opacity:.12 !important;} }
+
+/* Clientes: nombre centrado en la tarjeta */
+.ck{justify-content:center;align-items:center;text-align:center;}
+.ck-name{text-shadow:0 2px 18px rgba(0,0,0,.45);}
+.ck--img::after{background:linear-gradient(180deg,rgba(11,13,12,.2),rgba(11,13,12,.32) 50%,rgba(11,13,12,.2));}
